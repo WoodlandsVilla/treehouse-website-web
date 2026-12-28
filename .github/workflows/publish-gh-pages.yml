@@ -1,0 +1,98 @@
+name: Publish The Treehouse Guy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          rm -rf /tmp/site && mkdir -p /tmp/site
+          for item in *; do
+            case "$item" in
+              _b64|README.md) continue ;;
+              *) cp -r "$item" /tmp/site/ ;;
+            esac
+          done
+          touch /tmp/site/.nojekyll
+          if [ -d _b64 ]; then
+            python3 -c 'import os, base64, collections
+parts = collections.defaultdict(list)
+for root, _, files in os.walk("_b64"):
+  for f in sorted(files):
+    src = os.path.join(root, f)
+    rel = os.path.relpath(src, "_b64")
+    if ".b64.part" in rel:
+      base_rel = rel.split(".b64.part")[0]
+      parts[base_rel].append(src)
+    elif rel.endswith(".b64"):
+      dst = os.path.join("/tmp/site", rel[:-4])
+      os.makedirs(os.path.dirname(dst), exist_ok=True)
+      open(dst, "wb").write(base64.b64decode(open(src).read()))
+for base_rel, plist in parts.items():
+  dst = os.path.join("/tmp/site", base_rel)
+  os.makedirs(os.path.dirname(dst), exist_ok=True)
+  joined = "".join(open(p).read() for p in sorted(plist))
+  open(dst, "wb").write(base64.b64decode(joined))'
+          fi
+          find /tmp/site -type f | sort | head -n 40
+      - name: Push site to gh-pages branch
+        run: |
+          cd /tmp/site
+          git init -q -b gh-pages
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Built static site"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: Enable GitHub Pages
+        id: enable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="https://api.github.com/repos/${{ github.repository }}/pages"
+          code=$(curl -sS -o /tmp/pages-post.json -w "%{http_code}" -X POST "$api" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -d '{"build_type":"workflow"}')
+          echo "POST pages (workflow) -> $code"; cat /tmp/pages-post.json; echo
+          if [ "$code" = "403" ] || [ "$code" = "422" ]; then
+            code=$(curl -sS -o /tmp/pages-post2.json -w "%{http_code}" -X POST "$api" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -d '{"source":{"branch":"gh-pages","path":"/"}}')
+            echo "POST pages (branch) -> $code"; cat /tmp/pages-post2.json; echo
+          fi
+          code=$(curl -sS -o /tmp/pages-get.json -w "%{http_code}" "$api" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          echo "GET pages -> $code"; cat /tmp/pages-get.json; echo
+          if [ "$code" = "200" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "enabled=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Upload Pages artifact
+        if: steps.enable.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+  deploy:
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check Pages build_type
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -sS -o /tmp/p.json -w "%{http_code}" "https://api.github.com/repos/${{ github.repository }}/pages" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          bt=$(python3 -c "import json;print(json.load(open('/tmp/p.json')).get('build_type',''))" 2>/dev/null || echo "")
+          echo "GET pages -> $code build_type=$bt"
+          if [ "$code" = "200" ] && [ "$bt" = "workflow" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; else echo "deploy=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy with GitHub Actions Pages
+        id: deployment
+        if: steps.check.outputs.deploy == 'true'
+        uses: actions/deploy-pages@v4
