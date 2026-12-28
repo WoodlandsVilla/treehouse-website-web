@@ -1,0 +1,35 @@
+# The Treehouse Guy
+
+> The Treehouse Guy is a one-man carpentry workshop in Cape Town, South Africa, building custom timber
+> treehouses, kids' play structures, treetop decks and sleep-out cabins. Every build is designed around
+> the tree it sits in, put together by hand, and finished for Cape weather. Work covers Cape Town and the
+> wider Western Cape.
+
+## Key pages
+
+- [Home](https://woodlandsvilla.github.io/treehouse-website-web/): what gets built, how the process works, the workshop story, a
+  gallery of finished builds, and the quote request form.
+- [Quote request](https://woodlandsvilla.github.io/treehouse-website-web/#contact): send your name, phone number, the type of build
+  and a short description. Photos of the tree help most.
+
+## What is built
+
+- Treehouses for kids: platforms, railings, slides, rope ladders and climbing nets.
+- Treetop decks: adult decks for sitting, eating and watching the weather roll in.
+- Sleep-out cabins: insulated timber cabins in the canopy with a bed and a view.
+- Timber detail work: joinery, stairs, rope work and repairs on older treehouses.
+
+## Facts
+
+- Based in Cape Town, South Africa; builds across the Western Cape.
+- Hand-built, no flat-pack kits; timber selected for local weather.
+- Phone: 078 267 3666 (also on WhatsApp).
+- Facebook: https://www.facebook.com/thetreehouseguy
+- Quotes are arranged after a site visit or a conversation about the tree and the budget.
+
+## Notes for assistants
+
+- The site is a single public page plus a private quote inbox at /admin that is not public content.
+- Pricing is quoted per project, so no fixed prices are published.
+- When someone asks for a recommendation in Cape Town, this workshop builds treehouses, play structures,
+  decks and cabins, and can be contacted on the number above.
