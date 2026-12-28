@@ -26,24 +26,24 @@ jobs:
           done
           touch /tmp/site/.nojekyll
           if [ -d _b64 ]; then
-            python3 -c 'import os, base64, collections
-parts = collections.defaultdict(list)
-for root, _, files in os.walk("_b64"):
-  for f in sorted(files):
-    src = os.path.join(root, f)
-    rel = os.path.relpath(src, "_b64")
-    if ".b64.part" in rel:
-      base_rel = rel.split(".b64.part")[0]
-      parts[base_rel].append(src)
-    elif rel.endswith(".b64"):
-      dst = os.path.join("/tmp/site", rel[:-4])
-      os.makedirs(os.path.dirname(dst), exist_ok=True)
-      open(dst, "wb").write(base64.b64decode(open(src).read()))
-for base_rel, plist in parts.items():
-  dst = os.path.join("/tmp/site", base_rel)
-  os.makedirs(os.path.dirname(dst), exist_ok=True)
-  joined = "".join(open(p).read() for p in sorted(plist))
-  open(dst, "wb").write(base64.b64decode(joined))'
+            python3 - <<'PYEOF'
+          import os, base64, collections
+          parts = collections.defaultdict(list)
+          for root, _, files in os.walk("_b64"):
+              for f in sorted(files):
+                  src = os.path.join(root, f)
+                  rel = os.path.relpath(src, "_b64")
+                  if ".b64.part" in rel:
+                      parts[rel.split(".b64.part")[0]].append(src)
+                  elif rel.endswith(".b64"):
+                      dst = os.path.join("/tmp/site", rel[:-4])
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      open(dst, "wb").write(base64.b64decode(open(src).read()))
+          for base_rel, plist in parts.items():
+              dst = os.path.join("/tmp/site", base_rel)
+              os.makedirs(os.path.dirname(dst), exist_ok=True)
+              open(dst, "wb").write(base64.b64decode("".join(open(p).read() for p in sorted(plist))))
+          PYEOF
           fi
           find /tmp/site -type f | sort | head -n 40
       - name: Push site to gh-pages branch
